@@ -4,6 +4,8 @@
 
 local mero_save = require("config.mero_save")
 
+vim.keymap.set("x", "x", '"_x', { desc = "Delete selection without copying" })
+
 local function after_normalizing_mode(callback)
   return function()
     local mode = vim.api.nvim_get_mode().mode
