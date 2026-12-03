@@ -447,6 +447,11 @@ return {
 
       return {
         workspaces = workspaces,
+        -- Let render-markdown.nvim own markdown UI/checkboxes so ObsidianUI
+        -- conceal extmarks do not collide and clip checklist item text.
+        ui = {
+          enable = false,
+        },
       }
     end,
   },

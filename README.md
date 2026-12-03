@@ -780,7 +780,7 @@ The tracked Neovim setup now includes a small front-end and visual-work layer fo
 *   **Colorizer:** Hex/RGB/HSL values are highlighted inline in CSS, HTML, JS/TS, React, Vue, Svelte, and Astro buffers.
 *   **Color picker:** `ccc.nvim` provides a floating color picker and converters for hex, RGB, and HSL.
 *   **Auto tags:** HTML-like buffers auto-close and auto-rename paired tags.
-*   **Markdown and LaTeX rendering:** `render-markdown.nvim` renders Markdown tables, common syntax, and LaTeX math blocks in a cleaner, terminal-friendly view. The installer pins the `latex` Treesitter parser and installs `pylatexenc` for formula conversion.
+*   **Markdown and LaTeX rendering:** `render-markdown.nvim` renders Markdown tables, checklists, common syntax, and LaTeX math blocks in a cleaner, terminal-friendly view. The installer pins the `latex` Treesitter parser and installs `pylatexenc` for formula conversion. `obsidian.nvim` keeps `ui.enable = false` so its conceal extmarks do not collide with `render-markdown.nvim` overlays.
 *   **Web LSPs:** `cssls`, `html`, `tailwindcss`, `emmet_language_server`, and `tsserver` are enabled through the tracked LazyVim layer.
 
 Useful keys:
