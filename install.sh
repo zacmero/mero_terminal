@@ -17,7 +17,7 @@ trap 'record_command_failure "$?" "$LINENO" "$BASH_COMMAND"' ERR
 
 install_atuin() {
     local atuin_dir="$HOME/.atuin/bin"
-    local release=18.25.1 installer installed version=
+    local release=18.26.0 installer installed version=
 
     if [[ -x "$atuin_dir/atuin" ]] && installed=$("$atuin_dir/atuin" --version); then
         read -r _ version _ <<< "$installed"

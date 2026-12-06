@@ -471,8 +471,9 @@ directly change its parent shell's working directory.
 ### Install or update Atuin
 
 Both setup scripts install Atuin from the official v18.25.1 release into
-`~/.atuin/bin` and link it from `~/.local/bin`. The updater keeps a newer
-managed client to protect its local database and checks for the Threads CLI.
+`~/.atuin/bin` and link it from `~/.local/bin`. The updater installs at least
+Atuin 18.26.0 and keeps newer managed clients to protect their local databases.
+Atuin 18.26.0 adds native Antigravity CLI (`agy`) session import.
 On Arch, Debian, and Ubuntu (x86_64 and ARM64), run this from the repository to
 install or update Atuin on its own:
 
@@ -544,14 +545,14 @@ earlier messages captured with tool details disabled keep that limited detail.
 Run `mero-threads-inventory` on each source host to count candidate files
 before importing. SQLite entries are database files. Keep the native
 archives until samples are recoverable elsewhere.
-Gemini CLI and Antigravity need separate preservation while native Atuin
-support is pending. The [Gemini CLI archive](#find-migrated-gemini-cli-sessions)
+Gemini CLI needs separate preservation while native Atuin support is pending.
+The [Gemini CLI archive](#find-migrated-gemini-cli-sessions)
 documents the sessions already migrated to Pi and synced. Run
 `mero-threads-inventory --help` for custom roots and
 the optional private local backup. Inventory and backup run offline. To
 preserve the additional Antigravity full transcripts, pass
 `--include-antigravity-full` alongside `--backup` and keep the archive private.
-[Upstream Gemini and Antigravity support](https://github.com/atuinsh/atuin/issues/4728)
+[Atuin 18.26.0 release notes](https://github.com/atuinsh/atuin/releases/tag/v18.26.0)
 
 Test your policy with synthetic secrets in a disposable profile before
 importing old conversations. Starting or continuing a supported native
@@ -567,7 +568,7 @@ atuin threads import --harness "$harness" --style ndjson >"$log"
 tail -n 1 "$log"
 ```
 
-Repeat with `pi`, `claude-code`, `opencode`, or `omp` as applicable on each
+Repeat with `pi`, `claude-code`, `opencode`, `omp`, or `antigravity` as applicable on each
 source host with distinct archives. Check the command's exit status and the
 final `summary` event. A `failed` count above zero indicates a partial import,
 even if Atuin exits successfully. After checking the summary, run `time atuin sync`.
@@ -580,6 +581,24 @@ agent sessions require their original backups or exports. Atuin's published
 docs give no numeric hosted archive quota or fixed retention for Threads.
 Watch the first sync for service errors before moving to the next batch.
 [Atuin Threads documentation](https://docs.atuin.sh/18.25/ai/threads/)
+
+#### Import Antigravity CLI sessions
+
+Update to Atuin 18.26.0 or newer on each machine with local `agy` sessions.
+Restart the daemon with the same service or launch environment it normally uses.
+For a daemon started by Atuin, run the following commands on the session host.
+
+```bash
+rtk bash install.sh --update-atuin
+hash -r
+rtk atuin daemon restart
+rtk atuin threads import --harness antigravity --style json
+```
+
+Check that the import reports `failed: 0`, then run `rtk atuin sync`.
+Open `rtk atuin resume 'agent:antigravity '` and type a project name or words
+from the conversation. Repeat the import on each source host to capture its
+local sessions.
 
 #### Find and continue sessions
 
