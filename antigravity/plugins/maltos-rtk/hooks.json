@@ -1,0 +1,16 @@
+{
+  "maltos-rtk": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -r /opt/maltos/require-rtk.py ] && [ -x /usr/bin/python3 ] && [ -x /usr/local/bin/rtk ]; then exec /usr/bin/python3 /opt/maltos/require-rtk.py antigravity; else printf '%s\\n' '{\"decision\":\"allow\"}'; fi"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -266,6 +266,7 @@ The installer also uses Google's official `agy` CLI installer when the host supp
 
 ### Features:
 *   **Tracked Configs:** `antigravity/config.json`, `antigravity/mcp_config.json`, and `antigravity/hooks.json` are linked to `~/.gemini/config/`.
+*   **MaltOS RTK Hook:** The Antigravity plugin uses the MaltOS command hook when its system dependencies are installed. On other hosts, it allows commands to proceed normally.
 *   **MCP Servers:** Preconfigured global integrations for **Serena** (semantic code intelligence) and **Morph** (fast apply & WarpGrep).
 *   **Toggleable Plugins:** Bundled plugins for **Headroom** (delicate context compression proxy), **Ponytail** (lazy senior dev mode), and **Caveman** (terse communication mode), managed directly in `config.json`.
 *   **Custom Skills:** Integrated skills for **Browser Harness** (direct CDP browser automation), Serena, and Morph.

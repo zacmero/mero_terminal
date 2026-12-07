@@ -1,0 +1,5 @@
+{
+  "name": "maltos-rtk",
+  "version": "1.0.0",
+  "description": "Require RTK for agent shell commands on MaltOS"
+}
