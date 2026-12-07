@@ -56,14 +56,25 @@ return {
   },
   {
     "neovim/nvim-lspconfig",
-    opts = {
-      servers = {
-        cssls = {},
-        emmet_language_server = {},
-        html = {},
-        tailwindcss = {},
-        tsserver = {},
-      },
-    },
+    opts = function(_, opts)
+      local commands = {
+        cssls = "vscode-css-language-server",
+        emmet_language_server = "emmet-language-server",
+        html = "vscode-html-language-server",
+        tailwindcss = "tailwindcss-language-server",
+        ts_ls = "typescript-language-server",
+      }
+      local has_node = vim.fn.executable("node") == 1
+      local can_install = has_node and vim.fn.executable("npm") == 1
+      for server, command in pairs(commands) do
+        if opts.servers[server] == nil then
+          -- Leave Mason idle on hosts without Node/npm, including lite installs.
+          opts.servers[server] = {
+            mason = can_install,
+            enabled = has_node and (can_install or vim.fn.executable(command) == 1),
+          }
+        end
+      end
+    end,
   },
 }

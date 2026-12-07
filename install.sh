@@ -1354,6 +1354,11 @@ if ! fastfetch --version >/dev/null 2>&1; then
     install_package_group fastfetch || log_optional_failure "Fastfetch"
 fi
 
+# Mason uses Node.js and npm directly, without loading interactive NVM.
+if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
+    install_packages nodejs npm || log_optional_failure "Neovim web language server dependencies"
+fi
+
 # Eza (Universal Method: gpg key)
 if ! command -v eza >/dev/null 2>&1; then
     echo "Installing Eza..."
