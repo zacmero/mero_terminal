@@ -182,6 +182,7 @@ The full installer sets up WezTerm automatically when run from a graphical sessi
 *   **Wheel tuning:** Plain mouse-wheel scroll in shell scrollback is intentionally slower, while `Ctrl + mouse wheel` is the fast-scroll path.
 *   **Wayland renderer override:** On Hyprland/Wayland, WezTerm now defaults to `front_end = "OpenGL"` on this setup because it behaved better than the software fallback during artifact testing. Override with `MERO_WEZTERM_FRONTEND=OpenGL`, `WebGpu`, or `Software` if you want to test another renderer.
 *   **XFCE/X11 layout:** The full installer enables borderless, maximized windows using a local marker at `${XDG_STATE_HOME:-$HOME/.local/state}/mero-terminal/wezterm-xfce-x11`. The window fills the work area, and restoring it returns it to a 100×28 grid. A Git pull or config-only setup does not create this marker. Hyprland/Wayland retains its borderless layout.
+*   **XFCE/X11 window controls:** Ctrl+apostrophe makes the focused WezTerm window fullscreen. Ctrl+Shift+apostrophe steps down through near-full, medium, and compact sizes on the current monitor. The shrink shortcut uses Python GObject introspection and libwnck (`python3-gi` and `gir1.2-wnck-3.0` on Debian). After shrinking, hold Alt and right-drag near a corner to resize freely, or press Alt+F8 and use the arrow keys, then Enter.
 
 ---
 

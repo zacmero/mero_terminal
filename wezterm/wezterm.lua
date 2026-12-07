@@ -319,6 +319,28 @@ config.keys = {
 	},
 }
 
+if is_xfce_x11 then
+	local fullscreen = wezterm.action_callback(function(window)
+		if not window:get_dimensions().is_full_screen then
+			window:toggle_fullscreen()
+		end
+	end)
+	local shrink = wezterm.action_callback(function()
+		wezterm.background_child_process({
+			"/usr/bin/python3",
+			wezterm.config_dir .. "/xfce-window.py",
+			tostring(wezterm.procinfo.pid()),
+		})
+	end)
+	-- ArchMerOS uses this physical key for window sizing. It is apostrophe
+	-- on ABNT2, even when older WezTerm X11 builds report it as Grave.
+	table.insert(config.keys, { key = "phys:Grave", mods = "CTRL", action = fullscreen })
+	table.insert(config.keys, { key = "phys:Grave", mods = "CTRL|SHIFT", action = shrink })
+	table.insert(config.keys, { key = "mapped:'", mods = "CTRL", action = fullscreen })
+	table.insert(config.keys, { key = 'mapped:"', mods = "CTRL|SHIFT", action = shrink })
+	table.insert(config.keys, { key = "mapped:'", mods = "CTRL|SHIFT", action = shrink })
+end
+
 config.key_tables = {
 	confirm_close_tab = {
 		{
