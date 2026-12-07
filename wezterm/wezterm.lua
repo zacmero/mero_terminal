@@ -332,13 +332,15 @@ if is_xfce_x11 then
 			tostring(wezterm.procinfo.pid()),
 		})
 	end)
-	-- ArchMerOS uses this physical key for window sizing. It is apostrophe
-	-- on ABNT2, even when older WezTerm X11 builds report it as Grave.
-	table.insert(config.keys, { key = "phys:Grave", mods = "CTRL", action = fullscreen })
-	table.insert(config.keys, { key = "phys:Grave", mods = "CTRL|SHIFT", action = shrink })
-	table.insert(config.keys, { key = "mapped:'", mods = "CTRL", action = fullscreen })
-	table.insert(config.keys, { key = 'mapped:"', mods = "CTRL|SHIFT", action = shrink })
-	table.insert(config.keys, { key = "mapped:'", mods = "CTRL|SHIFT", action = shrink })
+	-- The apostrophe sits left of 1 on ABNT2 and near Enter on US keyboards.
+	-- Accept both physical locations even when X11's layout differs from the keyboard.
+	for _, key in ipairs({ "phys:Grave", "phys:Quote" }) do
+		table.insert(config.keys, { key = key, mods = "ALT", action = fullscreen })
+		table.insert(config.keys, { key = key, mods = "ALT|SHIFT", action = shrink })
+	end
+	table.insert(config.keys, { key = "mapped:'", mods = "ALT", action = fullscreen })
+	table.insert(config.keys, { key = 'mapped:"', mods = "ALT|SHIFT", action = shrink })
+	table.insert(config.keys, { key = "mapped:'", mods = "ALT|SHIFT", action = shrink })
 end
 
 config.key_tables = {
