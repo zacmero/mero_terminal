@@ -11,6 +11,13 @@ export MERO_PRECISION_MODE=selective
 export MERO_PRECISION_THRESHOLD=6
 export MERO_PRECISION_MAX_CONTINUATIONS=1
 
+# Respect the native desktop's browser. Only WSL should fall back to Explorer.
+if [[ -n "${WSL_INTEROP:-}${WSL_DISTRO_NAME:-}" ]] && command -v explorer.exe >/dev/null 2>&1; then
+  export BROWSER="${BROWSER:-explorer.exe}"
+elif [[ "${BROWSER:-}" == explorer.exe ]] && ! command -v explorer.exe >/dev/null 2>&1; then
+  unset BROWSER
+fi
+
 # If not running interactively, don't do anything
 case $- in
 *i*) ;;
@@ -453,9 +460,6 @@ if [ ! -e "$HOME/.config/mero-terminal/disable-nvm" ]; then
     }
   fi
 fi
-
-# Default Browser (WSL Friendly)
-export BROWSER=explorer.exe
 
 # Default editor for interactive shells and tools like Yazi.
 export VISUAL="nvim"

@@ -32,6 +32,10 @@ mouse_events = []
 EOF
 fi
 
+if [[ ! -x "$real_bin" && -x "$HOME/.local/bin/yazi.real" ]]; then
+  real_bin="$HOME/.local/bin/yazi.real"
+fi
+
 if [[ ! -x "$real_bin" ]]; then
   real_bin="/usr/bin/yazi"
 fi
