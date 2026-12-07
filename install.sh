@@ -562,35 +562,6 @@ download_font_file() {
     curl -fLo "$destination" "$url"
 }
 
-set_xfce_helper() {
-    local helpers_file="$HOME/.config/xfce4/helpers.rc"
-
-    mkdir -p "$(dirname "$helpers_file")"
-
-    if [ ! -f "$helpers_file" ]; then
-        printf 'TerminalEmulator=wezterm\n' > "$helpers_file"
-        return
-    fi
-
-    if grep -q '^TerminalEmulator=' "$helpers_file"; then
-        sed -i 's/^TerminalEmulator=.*/TerminalEmulator=wezterm/' "$helpers_file"
-    else
-        printf '\nTerminalEmulator=wezterm\n' >> "$helpers_file"
-    fi
-}
-
-set_xfce_terminal_shortcut() {
-    local wezterm_bin=$1
-    local shortcut_file="$HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml"
-
-    [ -n "$wezterm_bin" ] || return 0
-    [ -f "$shortcut_file" ] || return 0
-
-    if grep -q 'name="&lt;Primary&gt;&lt;Alt&gt;t"' "$shortcut_file"; then
-        perl -0pi -e 's{^[ \t]*<property name="&lt;Primary&gt;&lt;Alt&gt;t" type="string" value="[^"]*"/>}{      <property name="&lt;Primary&gt;&lt;Alt&gt;t" type="string" value="'"$wezterm_bin"' start --always-new-process"/>}m' "$shortcut_file"
-    fi
-}
-
 install_wezterm_release_fallback() {
     local temp_dir release_info asset_url asset_name binary_path
     temp_dir=$(mktemp -d)
@@ -698,33 +669,6 @@ install_wezterm() {
     esac
 }
 
-set_default_terminal() {
-    local wezterm_bin=""
-
-    wezterm_bin=$(command -v wezterm 2>/dev/null || true)
-    if [ -z "$wezterm_bin" ]; then
-        echo "WezTerm binary not found. Skipping default terminal configuration."
-        return
-    fi
-
-    if command -v update-alternatives >/dev/null 2>&1; then
-        run_sudo update-alternatives --install /usr/bin/x-terminal-emulator x-terminal-emulator "$wezterm_bin" 70 || true
-        run_sudo update-alternatives --set x-terminal-emulator "$wezterm_bin" || true
-    fi
-
-    mkdir -p "$HOME/.local/share/xfce4/helpers"
-    link_path "$MERO_TERMINAL_DIR/xfce/helpers/wezterm.desktop" "$HOME/.local/share/xfce4/helpers/wezterm.desktop" "XFCE WezTerm helper"
-    set_xfce_helper
-    set_xfce_terminal_shortcut "$wezterm_bin"
-
-    mkdir -p "$HOME/.local/share/applications"
-    link_path "$MERO_TERMINAL_DIR/applications/org.wezfurlong.wezterm.desktop" "$HOME/.local/share/applications/org.wezfurlong.wezterm.desktop" "WezTerm desktop entry"
-
-    if command -v update-desktop-database >/dev/null 2>&1; then
-        update-desktop-database "$HOME/.local/share/applications" >/dev/null 2>&1 || true
-    fi
-}
-
 ensure_backup_dir() {
     if [ "$BACKUP_DIR_INITIALIZED" -eq 0 ]; then
         echo "Creating backup directory at $BACKUP_DIR..."
@@ -735,6 +679,7 @@ ensure_backup_dir() {
 
 # Use the same path-preserving backup behavior as the lite installer.
 source "$MERO_TERMINAL_DIR/scripts/link-configs.sh" || exit 1
+source "$MERO_TERMINAL_DIR/scripts/configure-wezterm.sh" || exit 1
 source "$MERO_TERMINAL_DIR/scripts/resource-check.sh" || exit 1
 link_path() {
     link_config "$1" "$2" || log_optional_failure "configuration: ${3:-$2}"
@@ -910,6 +855,7 @@ run_sudo install -Dm755 "$MERO_TERMINAL_DIR/bin/merodoc-preview" /usr/local/bin/
 # WezTerm
 if [ "$INSTALL_WEZTERM" = "1" ]; then
     install_wezterm || log_optional_failure "WezTerm"
+    configure_wezterm_desktop "$MERO_TERMINAL_DIR" || log_optional_failure "WezTerm desktop integration"
 fi
 
 # --- LazyGit Installation (Universal) ---
@@ -1386,12 +1332,12 @@ fi
 # --- 3. COMPLEX INSTALLS (Eza, Fastfetch, Neovim) ---
 
 # Nerd Fonts for terminal UI
-FONT_DIR="$HOME/.local/share/fonts"
-if [ ! -f "$FONT_DIR/CaskaydiaCoveNerdFont-Regular.ttf" ]; then
+FONT_DIR="$(xdg_home "${XDG_DATA_HOME:-}" .local/share)/fonts"
+if [ ! -f "$FONT_DIR/CaskaydiaCoveNerdFontMono-Regular.ttf" ]; then
     echo "Installing Cascadia Code Nerd Font..."
     mkdir -p "$FONT_DIR"
     if curl -fLo "$FONT_DIR/CascadiaCode.zip" https://github.com/ryanoasis/nerd-fonts/releases/latest/download/CascadiaCode.zip \
-        && unzip -qo "$FONT_DIR/CascadiaCode.zip" -d "$FONT_DIR"; then
+        && unzip -qn "$FONT_DIR/CascadiaCode.zip" -d "$FONT_DIR"; then
         rm "$FONT_DIR/CascadiaCode.zip"
         if command -v fc-cache >/dev/null 2>&1; then
             fc-cache -fv "$FONT_DIR" || true
@@ -1452,9 +1398,6 @@ fi
 link_path "$MERO_TERMINAL_DIR/nvim" "$HOME/.config/nvim" "Neovim configuration"
 if [ -d "$MERO_TERMINAL_DIR/.git" ]; then
     git -C "$MERO_TERMINAL_DIR" update-index --skip-worktree nvim/lazy-lock.json 2>/dev/null || true
-fi
-if [ "$INSTALL_WEZTERM" = "1" ]; then
-    link_path "$MERO_TERMINAL_DIR/wezterm" "$HOME/.config/wezterm" "WezTerm configuration"
 fi
 link_path "$MERO_TERMINAL_DIR/yazi" "$HOME/.config/yazi" "Yazi configuration"
 mkdir -p "$HOME/.config/herdr"
@@ -1518,9 +1461,6 @@ if command -v ya >/dev/null 2>&1; then
 fi
 
 mkdir -p "$HOME/.local/bin"
-if [ "$INSTALL_WEZTERM" = "1" ]; then
-    set_default_terminal
-fi
 
 # TMUX Package Manager (TPM)
 if [ ! -d "$HOME/.tmux/plugins/tpm" ]; then

@@ -15,6 +15,14 @@ link_config() {
     ln -s -- "$source" "$destination"
 }
 
+xdg_home() {
+    if [[ $1 = /* ]]; then
+        printf '%s\n' "$1"
+    else
+        printf '%s\n' "$HOME/$2"
+    fi
+}
+
 # Match Atuin 18.25's Linux config path precedence, including legacy installs.
 atuin_config_path() {
     local modern="$HOME/.atuin/config.toml" legacy_base="$HOME/.config" legacy
@@ -32,8 +40,10 @@ atuin_config_path() {
 }
 
 link_all_configs() {
-    local repo=$1 entry source target failed=0 atuin_config
+    local repo=$1 entry source target failed=0 atuin_config config_home data_home
     CONFIG_BACKUP="${CONFIG_BACKUP:-$HOME/mero_terminal_backup/$(date +%Y%m%d_%H%M%S)_$$}"
+    config_home=$(xdg_home "${XDG_CONFIG_HOME:-}" .config)
+    data_home=$(xdg_home "${XDG_DATA_HOME:-}" .local/share)
     atuin_config=$(atuin_config_path)
     # Existing local settings can include custom sync addresses, data paths and filters.
     if [[ -e "$atuin_config" || -L "$atuin_config" ]] &&
@@ -52,7 +62,6 @@ profile|.profile
 bash-preexec.sh|.bash-preexec.sh
 tmux.conf|.tmux.conf
 nvim|.config/nvim
-wezterm|.config/wezterm
 yazi|.config/yazi
 herdr/config.toml|.config/herdr/config.toml
 superfile/config.toml|.config/superfile/config.toml
@@ -74,9 +83,10 @@ antigravity/plugins.json|.gemini/config/plugins.json
 antigravity/rules|.gemini/config/rules
 antigravity/skills|.gemini/config/skills
 antigravity/plugins|.gemini/config/plugins
-xfce/helpers/wezterm.desktop|.local/share/xfce4/helpers/wezterm.desktop
-applications/org.wezfurlong.wezterm.desktop|.local/share/applications/org.wezfurlong.wezterm.desktop
 LINKS
+    link_config "$repo/wezterm" "$config_home/wezterm" || failed=1
+    link_config "$repo/xfce/helpers/wezterm.desktop" "$data_home/xfce4/helpers/wezterm.desktop" || failed=1
+    link_config "$repo/applications/org.wezfurlong.wezterm.desktop" "$data_home/applications/org.wezfurlong.wezterm.desktop" || failed=1
     # Repository helper scripts stay available even when their underlying tools aren't.
     for entry in "$repo"/bin/*; do
         [[ -f "$entry" ]] || continue

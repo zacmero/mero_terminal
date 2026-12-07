@@ -11,7 +11,7 @@ REPO = Path(__file__).resolve().parents[1]
 class InstallerTests(unittest.TestCase):
     def run_bash(self, code, home, **extra):
         env = dict(os.environ, HOME=str(home), MERO_TERMINAL_DIR=str(REPO))
-        for name in ('XDG_CONFIG_HOME', 'ATUIN_CONFIG_DIR', 'ATUIN_HOME'):
+        for name in ('XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'ATUIN_CONFIG_DIR', 'ATUIN_HOME'):
             env.pop(name, None)
         env.update(extra)
         return subprocess.run(['bash', '-c', code], env=env, text=True,
@@ -37,6 +37,69 @@ class InstallerTests(unittest.TestCase):
                                  ('.atuin/config.toml', 'atuin/config.toml'),
                                  ('.config/mero/pi-atuin-mcp.mjs', 'pi/atuin-mcp.mjs')]:
                 self.assertEqual((home / dest).resolve(), REPO / source)
+            self.assertFalse((home / '.config/xfce4/helpers.rc').exists())
+            self.assertFalse((home / '.local/state/mero-terminal/wezterm-xfce-x11').exists())
+
+    def test_full_wezterm_setup_matches_the_active_desktop(self):
+        prefix = (REPO / 'install.sh').read_text().split('# Check for essential tools')[0]
+        desktop_step = (REPO / 'install.sh').read_text().split('# WezTerm\n', 1)[1].split('\nfi', 1)[0] + '\nfi\n'
+        code = prefix + '''
+install_wezterm() { wezterm() { :; }; }
+xdg-terminal-exec() { :; }
+update-desktop-database() { :; }
+''' + desktop_step
+        for desktop, session, display, wayland, install in [
+            ('XFCE', 'x11', ':99', '', '1'),
+            ('xfce', 'wayland', '', 'wayland-99', '1'),
+            ('Hyprland', 'wayland', '', 'wayland-99', '1'),
+            ('XFCE', 'x11', '', '', '1'),
+            ('XFCE', 'x11', ':99', '', '0'),
+        ]:
+            with self.subTest(desktop=desktop, session=session, display=display, install=install), tempfile.TemporaryDirectory() as root:
+                home = Path(root)
+                config, data, state = (home / name for name in ('custom config', 'custom data', 'custom state'))
+                result = self.run_bash(code, home, XDG_CURRENT_DESKTOP=desktop, XDG_SESSION_TYPE=session,
+                                       DISPLAY=display, WAYLAND_DISPLAY=wayland, MERO_INSTALL_WEZTERM=install,
+                                       XDG_CONFIG_HOME=str(config), XDG_DATA_HOME=str(data), XDG_STATE_HOME=str(state))
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                self.assertEqual((config / 'wezterm').resolve(), REPO / 'wezterm')
+                launcher = data / 'applications/org.wezfurlong.wezterm.desktop'
+                self.assertTrue(launcher.is_symlink())
+                self.assertIn('X-TerminalArgExec=--\n', launcher.read_text())
+                active = bool((display or wayland) and install == '1')
+                xfce = active and desktop.upper() == 'XFCE'
+                preference = config / 'xfce4/helpers.rc'
+                self.assertEqual(preference.exists(), xfce)
+                if xfce:
+                    self.assertEqual(preference.read_text(), 'TerminalEmulator=wezterm\n')
+                self.assertEqual((state / 'mero-terminal/wezterm-xfce-x11').exists(), xfce and session == 'x11')
+                self.assertEqual((config / 'xdg-terminals.list').is_symlink(), active)
+
+    def test_wezterm_setup_preserves_existing_desktop_choices(self):
+        with tempfile.TemporaryDirectory() as root:
+            home = Path(root)
+            xfce = home / '.config/xfce4'
+            xfce.mkdir(parents=True)
+            preferences = {
+                xfce / 'helpers.rc': 'WebBrowser=firefox\nTerminalEmulator=kitty\n',
+                xfce / 'xfce4-keyboard-shortcuts.xml': 'custom terminal binding',
+                home / '.config/xdg-terminals.list': 'kitty.desktop\n',
+            }
+            for path, value in preferences.items():
+                path.write_text(value)
+            code = '''source "$MERO_TERMINAL_DIR/scripts/link-configs.sh"
+source "$MERO_TERMINAL_DIR/scripts/configure-wezterm.sh"
+wezterm() { :; }
+xdg-terminal-exec() { :; }
+update-desktop-database() { :; }
+link_all_configs "$MERO_TERMINAL_DIR" && configure_wezterm_desktop "$MERO_TERMINAL_DIR"
+'''
+            for _ in range(2):
+                result = self.run_bash(code, home, XDG_CURRENT_DESKTOP='XFCE', XDG_SESSION_TYPE='x11',
+                                       DISPLAY=':99', WAYLAND_DISPLAY='')
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                for path, value in preferences.items():
+                    self.assertEqual(path.read_text(), value)
 
     def test_configs_only_keeps_custom_atuin_settings(self):
         with tempfile.TemporaryDirectory() as root:

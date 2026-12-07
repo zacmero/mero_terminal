@@ -571,7 +571,7 @@ fi
 command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init bash)"
 if command -v fastfetch >/dev/null 2>&1 && [ -t 1 ] && [ -z "${MERO_FASTFETCH_SHOWN:-}" ]; then
   export MERO_FASTFETCH_SHOWN=1
-  fastfetch
+  MERO_FASTFETCH_STARTUP=1 fastfetch
 fi
 
 # Ensure /usr/local/bin is in PATH for globally installed tools like Yazi

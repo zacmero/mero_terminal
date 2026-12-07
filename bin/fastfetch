@@ -104,7 +104,17 @@ esac
 # Read the PTY directly so stale shell $COLUMNS values cannot select a wide layout.
 cols="${MERO_FASTFETCH_COLUMNS:-}"
 if [[ -z "$cols" ]] && [[ -t 1 ]] && [[ -r /dev/tty ]]; then
-  read -r _ cols < <(stty size < /dev/tty 2>/dev/null || true)
+  read -r _ cols < <(stty size < /dev/tty 2>/dev/null) || true
+  if [[ ${MERO_FASTFETCH_STARTUP:-} == 1 && ${TERM_PROGRAM:-} == WezTerm && -z ${TMUX:-} &&
+        -n "$cols" && "$cols" == "${MERO_WEZTERM_INITIAL_COLS:-}" ]]; then
+    # The shell starts before XFCE sends the maximized terminal size.
+    initial_cols="$cols"
+    for _ in {1..6}; do
+      sleep 0.05
+      read -r _ cols < <(stty size < /dev/tty 2>/dev/null) || break
+      [[ "$cols" == "$initial_cols" ]] || break
+    done
+  fi
 fi
 if ! [[ "$cols" =~ ^[1-9][0-9]*$ ]]; then
   cols="$(tput cols 2>/dev/null || true)"

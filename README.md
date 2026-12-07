@@ -166,12 +166,11 @@ Superfile's tracked configuration lives in `superfile/config.toml` and `superfil
 
 ## WezTerm
 
-WezTerm is now the default terminal installed by `mero_terminal`, with its config tracked in this repo under `wezterm/`. The installer now asks at startup whether you want to install it, which is useful on machines where you already use another terminal emulator such as Termius.
+The full installer sets up WezTerm automatically when run from a graphical session. Set `MERO_INSTALL_WEZTERM=0` to skip WezTerm package and desktop setup, or `MERO_INSTALL_WEZTERM=1` to install the package without an active display. The shared configuration lives in `wezterm/`.
 
 ### Features:
-*   **Repo-managed config:** The installer symlinks `wezterm/` into `~/.config/wezterm`.
-*   **Default-terminal handoff:** The installer sets `TERMINAL=wezterm`, registers a desktop entry, and configures XFCE helper integration so new sessions prefer WezTerm.
-*   **XFCE shortcut repair:** On XFCE systems with an existing shortcut config, `Ctrl+Alt+T` is rewritten to launch WezTerm directly instead of relying on the previous terminal helper path.
+*   **Repo-managed config:** Both installers symlink `wezterm/` under `$XDG_CONFIG_HOME` and link the launcher and XFCE helper under `$XDG_DATA_HOME`.
+*   **Desktop default:** In an active graphical session, the full installer sets WezTerm as the per-user terminal for XFCE and `xdg-terminal-exec` where a user preference has yet to be set. XFCE's standard `Ctrl+Alt+T` shortcut and panel launcher follow its preferred terminal. Existing terminal preferences and custom shortcuts are preserved.
 *   **Channel-aware install path:** `MERO_WEZTERM_CHANNEL=auto|stable|nightly` controls how WezTerm is installed. On Arch, `auto` prefers `wezterm-nightly-bin` when `yay`/`paru` is available and falls back to the native package otherwise. Debian/Ubuntu still falls back to an official WezTerm release if needed.
 *   **Pane shortcuts:** `Ctrl+Shift+/` splits horizontally and `Ctrl+Shift+-` splits vertically.
 *   **Fast close confirm:** `Alt+w` arms a short close-confirm mode, and pressing `w` again closes the current tab without invoking WezTerm's slower built-in confirmation overlay.
@@ -182,7 +181,7 @@ WezTerm is now the default terminal installed by `mero_terminal`, with its confi
 *   **Mouse bypass:** WezTerm keeps `Shift` as the mouse-reporting bypass modifier, so terminal-side selection and paste can still be forced when terminal apps capture the mouse.
 *   **Wheel tuning:** Plain mouse-wheel scroll in shell scrollback is intentionally slower, while `Ctrl + mouse wheel` is the fast-scroll path.
 *   **Wayland renderer override:** On Hyprland/Wayland, WezTerm now defaults to `front_end = "OpenGL"` on this setup because it behaved better than the software fallback during artifact testing. Override with `MERO_WEZTERM_FRONTEND=OpenGL`, `WebGpu`, or `Software` if you want to test another renderer.
-*   **Smart decorations:** On Hyprland/Wayland, WezTerm uses `window_decorations = "NONE"` so Hyprland owns the frame fully and WezTerm does not draw its own extra top strip/title area. On other systems, WezTerm falls back to normal `RESIZE` decorations.
+*   **XFCE/X11 layout:** The full installer enables borderless, maximized windows using a local marker at `${XDG_STATE_HOME:-$HOME/.local/state}/mero-terminal/wezterm-xfce-x11`. The window fills the work area, and restoring it returns it to a 100×28 grid. A Git pull or config-only setup does not create this marker. Hyprland/Wayland retains its borderless layout.
 
 ---
 
@@ -370,7 +369,7 @@ Fastfetch is configured with an intelligent auto-responsive wrapper that scales 
 *   **`fastfetch compact`:** Explicitly forces the compact side-by-side layout.
 *   **`fastfetch tiny`:** Explicitly forces the vertical mobile layout.
 
-Automatic startup layouts omit package counts, themes, icons, cursor details, terminal version strings, and secondary disks. This keeps remote/mobile startup fast and prevents long values from wrapping through the logo. Use `fastfetch complete` when you explicitly want those uncensored details. Ubuntu and Debian machines keep native auto-detected branding; the workstation compact/tiny presets explicitly use ArchMerOS branding.
+On XFCE/X11, Fastfetch briefly waits for a new WezTerm window to finish maximizing if Bash starts at the restored width. The layout then follows the available terminal columns. Automatic startup layouts omit package counts, themes, icons, cursor details, terminal version strings, and secondary disks. Ubuntu and Debian use native branding. The workstation compact and tiny presets use ArchMerOS branding.
 
 ---
 
@@ -419,13 +418,7 @@ If you are running this on a fresh Cloud VM (AWS, Oracle, DigitalOcean, etc.) wh
     ./install.sh
     ```
 
-    Right after startup, the installer will ask:
-
-    ```text
-    Install custom terminal (WezTerm)? [Y/n]
-    ```
-
-    Answer `n` on VMs or Termius-based hosts if you do not want WezTerm installed or set as the default terminal.
+    Set `MERO_INSTALL_WEZTERM=0` to skip WezTerm package and desktop setup on this run.
 
     To force a specific WezTerm channel during install:
 

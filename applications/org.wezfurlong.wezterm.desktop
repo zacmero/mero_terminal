@@ -5,6 +5,7 @@ Name=WezTerm
 Comment=GPU-accelerated terminal emulator
 TryExec=wezterm
 Exec=wezterm start --always-new-process
+X-TerminalArgExec=--
 Icon=org.wezfurlong.wezterm
 Terminal=false
 Categories=System;TerminalEmulator;

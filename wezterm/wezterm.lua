@@ -4,6 +4,33 @@ local act = wezterm.action
 local config = wezterm.config_builder()
 local scroll_bar_width = 5
 local forced_front_end = os.getenv("MERO_WEZTERM_FRONTEND")
+local desktop = (os.getenv("XDG_CURRENT_DESKTOP") or ""):upper()
+local is_xfce_x11 = os.getenv("XDG_SESSION_TYPE") == "x11" and (":" .. desktop .. ":"):find(":XFCE:", 1, true)
+local is_hyprland_wayland = os.getenv("WAYLAND_DISPLAY") and os.getenv("HYPRLAND_INSTANCE_SIGNATURE")
+
+local xfce_window_setup = false
+if is_xfce_x11 then
+	local state_home = os.getenv("XDG_STATE_HOME") or ""
+	if state_home:sub(1, 1) ~= "/" then
+		state_home = wezterm.home_dir .. "/.local/state"
+	end
+	local marker = io.open(state_home .. "/mero-terminal/wezterm-xfce-x11", "r")
+	if marker then
+		marker:close()
+		xfce_window_setup = true
+	end
+end
+
+if xfce_window_setup then
+	local initialized_windows = {}
+	wezterm.on("update-status", function(window)
+		local id = window:window_id()
+		if not initialized_windows[id] then
+			initialized_windows[id] = true
+			window:maximize()
+		end
+	end)
+end
 
 local function to_roman(value)
 	local numerals = {
@@ -92,7 +119,7 @@ config.default_prog = { os.getenv("SHELL") or "/bin/bash", "-l" }
 
 if forced_front_end and forced_front_end ~= "" then
 	config.front_end = forced_front_end
-elseif os.getenv("WAYLAND_DISPLAY") and os.getenv("HYPRLAND_INSTANCE_SIGNATURE") then
+elseif is_hyprland_wayland then
 	config.front_end = "OpenGL"
 end
 
@@ -103,10 +130,14 @@ config.font = wezterm.font_with_fallback({
 config.font_size = 17.0
 config.line_height = 1.0
 config.cell_width = 1.0
-config.initial_cols = 140
-config.initial_rows = 40
+-- Keep the restored window within the work area after unmaximizing on XFCE.
+config.initial_cols = xfce_window_setup and 100 or 140
+config.initial_rows = xfce_window_setup and 28 or 40
+if xfce_window_setup then
+	config.set_environment_variables = { MERO_WEZTERM_INITIAL_COLS = tostring(config.initial_cols) }
+end
 
-if os.getenv("WAYLAND_DISPLAY") and os.getenv("HYPRLAND_INSTANCE_SIGNATURE") then
+if xfce_window_setup or is_hyprland_wayland then
 	config.window_decorations = "NONE"
 else
 	config.window_decorations = "RESIZE"
